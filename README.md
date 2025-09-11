@@ -1,4 +1,4 @@
-# TOTP - Time-Based One-Time Password Library for Gleam
+# TOTP
 
 A pure Gleam implementation of [RFC 6238 Time-Based One-Time Password (TOTP)](https://datatracker.ietf.org/doc/html/rfc6238) algorithm, inspired by [nimble_totp](https://github.com/dashbitco/nimble_totp).
 
