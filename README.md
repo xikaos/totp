@@ -53,23 +53,21 @@ pub type TotpOptions {
   TotpOptions(
     digits: Int,          // Number of digits (4-10, default: 6)
     window: Int,          // Time window in seconds (default: 30)
-    hash_function: HashFunction,  // Hash algorithm (default: Sha1)
+    hash_function: crypto.HashAlgorithm,  // Hash algorithm (default: crypto.Sha1)
     tolerance: Int,       // Windows to check (default: 1)
   )
 }
 ```
 
-#### `HashFunction`
+#### Hash Algorithms
 
-Supported hash algorithms:
+This library uses `crypto.HashAlgorithm` from the `gleam_crypto` package. Supported hash algorithms for TOTP:
 
-```gleam
-pub type HashFunction {
-  Sha1
-  Sha256
-  Sha512
-}
-```
+- `crypto.Sha1` - Most commonly used (default)
+- `crypto.Sha256` - More secure alternative
+- `crypto.Sha512` - Most secure option
+
+Other algorithms in `crypto.HashAlgorithm` like `crypto.Md5` are not supported for TOTP and will return `UnsupportedHashAlgorithm` error.
 
 #### `TotpError`
 
@@ -80,6 +78,7 @@ pub type TotpError {
   InvalidSecretLength
   InvalidDigitsCount
   InvalidTimeWindow
+  UnsupportedHashAlgorithm(crypto.HashAlgorithm)
   CryptoError(String)
   InvalidCode
 }
@@ -110,13 +109,18 @@ let assert Ok(code) = totp.verification_code(secret)
 Generate a TOTP code with custom options:
 
 ```gleam
+import gleam/crypto
+
 let secret = totp.secret()
 let custom_options = totp.TotpOptions(
   digits: 8,
   window: 60,
-  hash_function: totp.Sha256,
+  hash_function: crypto.Sha256,
   tolerance: 2
 )
+
+// Or use convenience functions:
+let custom_options = totp.options_sha256(8, 60, 2)
 
 let assert Ok(code) = totp.verification_code_with_options(secret, custom_options)
 // code is an 8-digit string
@@ -173,7 +177,16 @@ Get default TOTP options:
 
 ```gleam
 let options = totp.default_options()
-// TotpOptions(digits: 6, window: 30, hash_function: Sha1, tolerance: 1)
+// TotpOptions(digits: 6, window: 30, hash_function: crypto.Sha1, tolerance: 1)
+```
+
+#### Convenience Functions for Creating Options
+
+```gleam
+// Create options with specific hash algorithms
+let sha1_opts = totp.options_sha1(digits: 6, window: 30, tolerance: 1)
+let sha256_opts = totp.options_sha256(digits: 8, window: 60, tolerance: 2)  
+let sha512_opts = totp.options_sha512(digits: 4, window: 15, tolerance: 0)
 ```
 
 ## Examples
