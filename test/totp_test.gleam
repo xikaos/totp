@@ -1,4 +1,5 @@
 import gleam/bit_array
+import gleam/crypto
 import gleam/list
 import gleam/string
 import gleeunit
@@ -25,7 +26,7 @@ pub fn default_options_test() {
   options.digits |> should.equal(6)
   options.window |> should.equal(30)
   options.tolerance |> should.equal(1)
-  should.equal(options.hash_function, totp.Sha1)
+  should.equal(options.hash_function, crypto.Sha1)
 }
 
 // Test code generation
@@ -67,7 +68,7 @@ pub fn custom_options_test() {
     totp.TotpOptions(
       digits: 8,
       window: 60,
-      hash_function: totp.Sha256,
+      hash_function: crypto.Sha256,
       tolerance: 2,
     )
 
@@ -92,7 +93,7 @@ pub fn invalid_options_test() {
     totp.TotpOptions(
       digits: 3,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
@@ -106,7 +107,7 @@ pub fn invalid_options_test() {
     totp.TotpOptions(
       digits: 11,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
@@ -120,12 +121,31 @@ pub fn invalid_options_test() {
     totp.TotpOptions(
       digits: 6,
       window: 0,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
   case totp.verification_code_with_options(secret, invalid_options3) {
     Error(totp.InvalidTimeWindow) -> should.be_true(True)
+    _ -> should.fail()
+  }
+}
+
+// Test unsupported hash algorithm
+pub fn unsupported_hash_algorithm_test() {
+  let secret = totp.secret()
+
+  // MD5 is not supported for TOTP
+  let unsupported_options =
+    totp.TotpOptions(
+      digits: 6,
+      window: 30,
+      hash_function: crypto.Md5,
+      tolerance: 1,
+    )
+
+  case totp.verification_code_with_options(secret, unsupported_options) {
+    Error(totp.UnsupportedHashAlgorithm(crypto.Md5)) -> should.be_true(True)
     _ -> should.fail()
   }
 }
@@ -178,7 +198,7 @@ pub fn otpauth_uri_with_options_test() {
     totp.TotpOptions(
       digits: 8,
       window: 60,
-      hash_function: totp.Sha256,
+      hash_function: crypto.Sha256,
       tolerance: 1,
     )
 
@@ -205,7 +225,7 @@ pub fn hash_functions_test() {
     totp.TotpOptions(
       digits: 6,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
@@ -213,7 +233,7 @@ pub fn hash_functions_test() {
     totp.TotpOptions(
       digits: 6,
       window: 30,
-      hash_function: totp.Sha256,
+      hash_function: crypto.Sha256,
       tolerance: 1,
     )
 
@@ -221,7 +241,7 @@ pub fn hash_functions_test() {
     totp.TotpOptions(
       digits: 6,
       window: 30,
-      hash_function: totp.Sha512,
+      hash_function: crypto.Sha512,
       tolerance: 1,
     )
 
@@ -242,7 +262,7 @@ pub fn code_formatting_test() {
     totp.TotpOptions(
       digits: 4,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
@@ -250,7 +270,7 @@ pub fn code_formatting_test() {
     totp.TotpOptions(
       digits: 8,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 1,
     )
 
@@ -284,7 +304,7 @@ pub fn tolerance_test() {
     totp.TotpOptions(
       digits: 6,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 0,
       // Only current window
     )
@@ -293,7 +313,7 @@ pub fn tolerance_test() {
     totp.TotpOptions(
       digits: 6,
       window: 30,
-      hash_function: totp.Sha1,
+      hash_function: crypto.Sha1,
       tolerance: 5,
       // Check 5 windows in each direction
     )
@@ -310,4 +330,19 @@ pub fn tolerance_test() {
     }
     Error(_) -> should.fail()
   }
+}
+
+// Test convenience functions for creating options
+pub fn convenience_options_test() {
+  let sha1_opts = totp.options_sha1(8, 60, 2)
+  sha1_opts.digits |> should.equal(8)
+  sha1_opts.window |> should.equal(60)
+  sha1_opts.tolerance |> should.equal(2)
+  should.equal(sha1_opts.hash_function, crypto.Sha1)
+
+  let sha256_opts = totp.options_sha256(6, 30, 1)
+  should.equal(sha256_opts.hash_function, crypto.Sha256)
+
+  let sha512_opts = totp.options_sha512(4, 15, 0)
+  should.equal(sha512_opts.hash_function, crypto.Sha512)
 }

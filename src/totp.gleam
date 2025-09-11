@@ -16,16 +16,10 @@ pub type TotpOptions {
     /// Time window in seconds (default: 30)
     window: Int,
     /// Hash algorithm to use (default: Sha1)
-    hash_function: HashFunction,
+    hash_function: crypto.HashAlgorithm,
     /// Number of windows to check in the past and future (default: 1)
     tolerance: Int,
   )
-}
-
-pub type HashFunction {
-  Sha1
-  Sha256
-  Sha512
 }
 
 /// Error types that can occur during TOTP operations
@@ -33,13 +27,44 @@ pub type TotpError {
   InvalidSecretLength
   InvalidDigitsCount
   InvalidTimeWindow
+  UnsupportedHashAlgorithm(crypto.HashAlgorithm)
   CryptoError(String)
   InvalidCode
 }
 
 /// Default TOTP options (6 digits, 30 second window, SHA1, tolerance of 1)
 pub fn default_options() -> TotpOptions {
-  TotpOptions(digits: 6, window: 30, hash_function: Sha1, tolerance: 1)
+  TotpOptions(digits: 6, window: 30, hash_function: crypto.Sha1, tolerance: 1)
+}
+
+/// Create TOTP options with SHA1 hash algorithm
+pub fn options_sha1(digits: Int, window: Int, tolerance: Int) -> TotpOptions {
+  TotpOptions(
+    digits: digits,
+    window: window,
+    hash_function: crypto.Sha1,
+    tolerance: tolerance,
+  )
+}
+
+/// Create TOTP options with SHA256 hash algorithm
+pub fn options_sha256(digits: Int, window: Int, tolerance: Int) -> TotpOptions {
+  TotpOptions(
+    digits: digits,
+    window: window,
+    hash_function: crypto.Sha256,
+    tolerance: tolerance,
+  )
+}
+
+/// Create TOTP options with SHA512 hash algorithm
+pub fn options_sha512(digits: Int, window: Int, tolerance: Int) -> TotpOptions {
+  TotpOptions(
+    digits: digits,
+    window: window,
+    hash_function: crypto.Sha512,
+    tolerance: tolerance,
+  )
 }
 
 /// Generate a random secret for TOTP
@@ -134,8 +159,17 @@ fn validate_options(options: TotpOptions) -> Result(Nil, TotpError) {
     True ->
       case options.window > 0 {
         False -> Error(InvalidTimeWindow)
-        True -> Ok(Nil)
+        True -> validate_hash_algorithm(options.hash_function)
       }
+  }
+}
+
+fn validate_hash_algorithm(
+  algorithm: crypto.HashAlgorithm,
+) -> Result(Nil, TotpError) {
+  case algorithm {
+    crypto.Sha1 | crypto.Sha256 | crypto.Sha512 -> Ok(Nil)
+    _ -> Error(UnsupportedHashAlgorithm(algorithm))
   }
 }
 
@@ -156,12 +190,12 @@ fn generate_totp_code(
   Ok(format_code(code, options.digits))
 }
 
-fn get_hash_algorithm(hash_function: HashFunction) -> crypto.HashAlgorithm {
-  case hash_function {
-    Sha1 -> crypto.Sha1
-    Sha256 -> crypto.Sha256
-    Sha512 -> crypto.Sha512
-  }
+fn get_hash_algorithm(
+  hash_function: crypto.HashAlgorithm,
+) -> crypto.HashAlgorithm {
+  // Since we're using crypto.HashAlgorithm directly, just return it
+  // Validation happens in validate_options
+  hash_function
 }
 
 fn dynamic_truncation(hmac_hash: BitArray, digits: Int) -> Int {
@@ -218,11 +252,15 @@ fn int_power(base: Int, exp: Int) -> Int {
   }
 }
 
-fn hash_function_to_string(hash_function: HashFunction) -> String {
+fn hash_function_to_string(hash_function: crypto.HashAlgorithm) -> String {
   case hash_function {
-    Sha1 -> "SHA1"
-    Sha256 -> "SHA256"
-    Sha512 -> "SHA512"
+    crypto.Sha1 -> "SHA1"
+    crypto.Sha256 -> "SHA256"
+    crypto.Sha512 -> "SHA512"
+    // These are not supported for TOTP but included for completeness
+    crypto.Sha224 -> "SHA224"
+    crypto.Sha384 -> "SHA384"
+    crypto.Md5 -> "MD5"
   }
 }
 
