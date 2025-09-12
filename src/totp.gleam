@@ -7,6 +7,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 import gleam/time/timestamp
+import gleam/uri
 
 /// Configuration options for TOTP generation and validation
 pub type TotpOptions {
@@ -311,10 +312,10 @@ fn encode_base32_chunk(chunk: BitArray, _alphabet: String) -> String {
 }
 
 fn uri_encode(input: String) -> String {
-  // Simplified URI encoding - in production you'd want proper percent encoding
-  string.replace(input, " ", "%20")
-  |> string.replace(":", "%3A")
-  |> string.replace("@", "%40")
+  case input |> uri.parse() {
+    Ok(input) -> uri.to_string(input) |> string.append("%20")
+    Error(_) -> ""
+  }
 }
 
 pub fn main() -> Nil {
