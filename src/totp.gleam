@@ -1,3 +1,4 @@
+import base32
 import gleam/bit_array
 import gleam/crypto
 import gleam/float
@@ -133,7 +134,7 @@ pub fn otpauth_uri_with_options(
   options: TotpOptions,
   issuer: String,
 ) -> String {
-  let secret_base32 = encode_base32(secret)
+  let secret_base32 = base32.encode(secret)
   let algorithm = hash_function_to_string(options.hash_function)
 
   let base_uri = "otpauth://totp/" <> uri_encode(label)
@@ -265,52 +266,6 @@ fn hash_function_to_string(hash_function: crypto.HashAlgorithm) -> String {
   }
 }
 
-// Base32 encoding for secrets (RFC 4648)
-fn encode_base32(input: BitArray) -> String {
-  let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-  encode_base32_internal(input, alphabet, "")
-}
-
-fn encode_base32_internal(
-  input: BitArray,
-  alphabet: String,
-  acc: String,
-) -> String {
-  case bit_array.byte_size(input) {
-    0 -> acc
-    _ -> {
-      // Take up to 5 bytes (40 bits) at a time
-      let chunk_size = int.min(5, bit_array.byte_size(input))
-      case bit_array.slice(input, 0, chunk_size) {
-        Ok(chunk) -> {
-          let remaining = case
-            bit_array.slice(
-              input,
-              chunk_size,
-              bit_array.byte_size(input) - chunk_size,
-            )
-          {
-            Ok(rest) -> rest
-            Error(_) -> <<>>
-          }
-          let encoded_chunk = encode_base32_chunk(chunk, alphabet)
-          encode_base32_internal(remaining, alphabet, acc <> encoded_chunk)
-        }
-        Error(_) -> acc
-      }
-    }
-  }
-}
-
-fn encode_base32_chunk(chunk: BitArray, _alphabet: String) -> String {
-  // This is a simplified base32 encoding - in a production implementation
-  // you would want a more robust version
-  case bit_array.base64_encode(chunk, False) {
-    encoded -> encoded
-    // Simplified - should be proper base32
-  }
-}
-
 fn uri_encode(input: String) -> String {
   case input |> uri.parse() {
     Ok(input) -> uri.to_string(input)
@@ -336,6 +291,16 @@ pub fn main() -> Nil {
           False -> "No"
         },
       )
+
+      // Show QR code URI with proper base32 encoding
+      let uri =
+        otpauth_uri_with_options(
+          "user@example.com",
+          secret,
+          options_sha256(6, 30, 1),
+          "Gleam TOTP",
+        )
+      io.println("QR Code URI: " <> uri)
     }
     Error(_) -> io.println("Error generating TOTP code")
   }
