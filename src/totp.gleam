@@ -313,7 +313,7 @@ fn encode_base32_chunk(chunk: BitArray, _alphabet: String) -> String {
 
 fn uri_encode(input: String) -> String {
   case input |> uri.parse() {
-    Ok(input) -> uri.to_string(input) |> string.append("%20")
+    Ok(input) -> uri.to_string(input)
     Error(_) -> ""
   }
 }
