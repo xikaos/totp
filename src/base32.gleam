@@ -28,9 +28,8 @@ pub fn base32_decode(encoded: String) -> Result(BitArray, Nil) {
 
 /// Legacy function for backward compatibility
 /// **Deprecated:** Please use `base32_encode` instead
-pub fn encode(input: BitArray) -> String {
-  base32_encode(input, True)
-}
+@external(erlang, "base32_ffi", "encode32")
+pub fn encode(input: BitArray) -> String
 
 fn encode_internal(input: BitArray, alphabet: String, acc: String) -> String {
   case bit_array.byte_size(input) {
